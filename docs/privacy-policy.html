@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Política de Privacidad — Rbak</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --accent: #2563eb;
+            --card: #f9fafb;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f172a;
+                --text: #f1f5f9;
+                --muted: #94a3b8;
+                --border: #1e293b;
+                --accent: #60a5fa;
+                --card: #1e293b;
+            }
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.65;
+            background: var(--bg);
+            color: var(--text);
+            padding: 2rem 1rem;
+        }
+        main {
+            max-width: 780px;
+            margin: 0 auto;
+        }
+        h1 {
+            margin-bottom: 0.25rem;
+            font-size: 1.85rem;
+        }
+        .subtitle {
+            color: var(--muted);
+            margin-top: 0;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+        section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.15rem;
+            color: var(--accent);
+        }
+        ul {
+            margin: 0.5rem 0 0;
+            padding-left: 1.25rem;
+        }
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Política de Privacidad — Rbak</h1>
+        <p class="subtitle">Última actualización: 12 de diciembre de 2026</p>
+
+        <section>
+            <h2>1. Descripción de la aplicación</h2>
+            <p>
+                <strong>Rbak</strong> es una herramienta de respaldo automatizado para aplicaciones Ruby on Rails.
+                Su única finalidad es generar copias de seguridad de la base de datos, archivos adjuntos y configuración
+                del servidor propio del usuario, y almacenarlas en su cuenta de Google Drive.
+            </p>
+        </section>
+
+        <section>
+            <h2>2. Datos a los que accede y uso de Google Drive</h2>
+            <p>
+                Cuando el usuario autoriza el acceso mediante OAuth 2.0, Rbak utiliza los permisos de la API de Google Drive
+                exclusivamente para:
+            </p>
+            <ul>
+                <li>Subir los archivos de respaldo generados a la carpeta configurada por el usuario (<code>drive_folder_id</code>).</li>
+                <li>Listar los archivos de respaldo creados dentro de dicha carpeta para control y verificación.</li>
+                <li>Eliminar respaldos antiguos generados por la propia herramienta según la política de retención configurada (<code>keep_last</code>).</li>
+            </ul>
+            <p>
+                Rbak <strong>no lee, modifica, comparte ni elimina</strong> otros archivos de Google Drive ajenos a la carpeta
+                y prefijo de respaldo configurados.
+            </p>
+        </section>
+
+        <section>
+            <h2>3. Almacenamiento y seguridad de credenciales</h2>
+            <ul>
+                <li>Las credenciales OAuth (<code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code>) permanecen exclusivamente en el servidor del usuario mediante variables de entorno o archivos locales.</li>
+                <li>Rbak no transmite credenciales, copias de seguridad ni metadatos a servidores de terceros.</li>
+                <li>Los archivos temporales generados durante el respaldo se eliminan automáticamente del servidor tras finalizar la subida.</li>
+                <li>De forma opcional, el usuario puede habilitar cifrado AES-256-CBC antes de subir cada respaldo.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>4. Compartición de datos con terceros</h2>
+            <p>
+                Rbak no vende, alquila ni comparte información o datos de Google del usuario con terceros bajo ninguna circunstancia.
+                La comunicación ocurre únicamente de forma directa entre el servidor del usuario y los servidores oficiales de Google APIs.
+            </p>
+        </section>
+
+        <section>
+            <h2>5. Revocación de acceso</h2>
+            <p>
+                El usuario puede revocar el acceso de Rbak en cualquier momento desde la configuración de seguridad de su cuenta de Google
+                (<em>Seguridad → Conexiones con apps y servicios de terceros</em>) y eliminar las variables de entorno de su servidor.
+            </p>
+        </section>
+
+        <footer>
+            Rbak — Herramienta de respaldo para Ruby on Rails (github.com/zarkiel/rbak)
+        </footer>
+    </main>
+</body>
+</html>
