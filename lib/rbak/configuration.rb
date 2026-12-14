@@ -4,6 +4,7 @@ module Rbak
     class Configuration
         attr_accessor :app_name,
                       :include_database,
+                      :database_adapter,
                       :include_storage,
                       :storage_path,
                       :extra_paths,
@@ -23,6 +24,7 @@ module Rbak
         def initialize
             @app_name = nil
             @include_database = true
+            @database_adapter = nil
             @include_storage = true
             @storage_path = nil
             @extra_paths = ["config/master.key"]
@@ -70,6 +72,12 @@ module Rbak
         end
 
         def validate!
+            if @database_adapter && !@database_adapter.to_s.strip.empty?
+                unless %i[postgresql mysql].include?(@database_adapter.to_sym)
+                    raise ConfigurationError, "Invalid database_adapter: #{@database_adapter} (use :postgresql or :mysql)"
+                end
+            end
+
             Rbak::Storage.build(self).validate!
         end
     end

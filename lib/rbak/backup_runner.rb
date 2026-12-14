@@ -8,6 +8,11 @@ require "securerandom"
 
 module Rbak
     class BackupRunner
+        DATABASE_DUMPERS = {
+            postgresql: { dumper: Dumpers::PostgresDumper, filename: "database.dump" },
+            mysql: { dumper: Dumpers::MysqlDumper, filename: "database.sql" }
+        }.freeze
+
         def initialize(config)
             @config = config
             @logger = config.resolved_logger
@@ -28,8 +33,7 @@ module Rbak
             artifacts = []
 
             if @config.include_database
-                db_file = payload_dir.join("database.dump")
-                Dumpers::PostgresDumper.new(logger: @logger).dump(db_file)
+                db_file = dump_database(payload_dir)
                 artifacts << artifact_metadata(db_file)
             end
 
@@ -103,6 +107,17 @@ module Rbak
         end
 
         private
+
+        def dump_database(payload_dir)
+            adapter = Dumpers::DatabaseDumper.detect_adapter(@config.database_adapter)
+            entry = DATABASE_DUMPERS.fetch(adapter) do
+                raise ConfigurationError, "Unsupported database_adapter: #{adapter}"
+            end
+
+            db_file = payload_dir.join(entry[:filename])
+            entry[:dumper].new(logger: @logger).dump(db_file)
+            db_file
+        end
 
         def artifact_metadata(path)
             {

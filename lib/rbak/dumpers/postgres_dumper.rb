@@ -4,15 +4,10 @@ require "open3"
 
 module Rbak
     module Dumpers
-        class PostgresDumper
-            def initialize(logger:)
-                @logger = logger
-            end
-
+        class PostgresDumper < DatabaseDumper
             def dump(output_path)
                 db_config = resolve_db_config
-                database = db_config[:database].to_s
-                raise DumpError, "Database name not found in ActiveRecord configuration" if database.empty?
+                database = extract_database_name!(db_config)
 
                 env = {}
                 env["PGPASSWORD"] = db_config[:password].to_s if db_config[:password] && !db_config[:password].to_s.empty?
@@ -31,22 +26,6 @@ module Rbak
                 end
 
                 output_path
-            end
-
-            private
-
-            def resolve_db_config
-                if defined?(ActiveRecord::Base)
-                    if ActiveRecord::Base.respond_to?(:connection_db_config)
-                        ActiveRecord::Base.connection_db_config.configuration_hash.transform_keys(&:to_sym)
-                    elsif ActiveRecord::Base.respond_to?(:connection_config)
-                        ActiveRecord::Base.connection_config.transform_keys(&:to_sym)
-                    else
-                        {}
-                    end
-                else
-                    raise DumpError, "ActiveRecord is not available"
-                end
             end
         end
     end
