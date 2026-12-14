@@ -1,57 +1,59 @@
 # Rbak
 
-Gema para Ruby on Rails diseñada para generar respaldos eventuales o programados de forma sencilla y confiable, empaquetándolos con verificación de integridad, cifrado opcional y subida automática a Google Drive con rotación de versiones.
+*[Leer en español](README_ES.md)*
 
-## Características
+A Ruby on Rails gem designed for simple, reliable on-demand or scheduled backups, featuring integrity verification, optional encryption, and automatic upload to Google Drive with version rotation.
 
-- **Base de datos PostgreSQL**: genera dumps binarios con `pg_dump -Fc --no-owner --no-acl` leyendo automáticamente la configuración activa de `ActiveRecord`.
-- **Active Storage**: empaqueta el directorio `storage/` en `storage.tar.gz` (omitiéndolo limpiamente si no existe o está vacío).
-- **Archivos adicionales (`extra_paths`)**: respalda archivos y directorios sensibles o de configuración (por ejemplo, `config/master.key`, `.env.production`, certificados) en `extra_files.tar.gz`.
-- **Manifiesto de integridad (`manifest.json`)**: incluye metadatos del entorno (`app_name`, `environment`, `created_at`, `ruby_version`, `rails_version`) y el tamaño y hash `SHA-256` de cada artefacto generado.
-- **Cifrado opcional AES-256-CBC**: protege el paquete final con `openssl` usando PBKDF2 y salt (`*.tar.gz.enc`).
-- **Subida a Google Drive**: soporta autenticación vía **OAuth2** o **Service Account**, incluyendo unidades compartidas (*Shared Drives*).
-- **Rotación automática (`keep_last`)**: conserva únicamente los últimos `N` respaldos por aplicación y entorno, eliminando los más antiguos.
-- **Integración con Rails**: incluye `Railtie` con tareas Rake (`rbak:run`, `rbak:list`, `rbak:auth`) y un `ActiveJob` (`Rbak::BackupJob`) listo para programarse con Solid Queue u otros adaptadores.
-- **Arquitectura extensible**: permite registrar proveedores de almacenamiento personalizados mediante `Rbak::Storage.register`.
+## Features
 
-## Requisitos
+- **PostgreSQL database**: generates custom-format dumps via `pg_dump -Fc --no-owner --no-acl`, automatically reading the active `ActiveRecord` configuration.
+- **Active Storage**: archives the `storage/` directory into `storage.tar.gz` (cleanly skipped if missing or empty).
+- **Extra files (`extra_paths`)**: backs up sensitive or configuration files and directories (e.g., `config/master.key`, `.env.production`, certificates) into `extra_files.tar.gz`.
+- **Integrity manifest (`manifest.json`)**: records environment metadata (`app_name`, `environment`, `created_at`, `ruby_version`, `rails_version`) along with byte size and `SHA-256` checksums for each generated artifact.
+- **Optional AES-256-CBC encryption**: protects the final archive using `openssl` with PBKDF2 and salt (`*.tar.gz.enc`).
+- **Google Drive upload**: supports both **OAuth2** and **Service Account** authentication, including Shared Drives.
+- **Automatic rotation (`keep_last`)**: retains only the latest `N` backups per application and environment, deleting older ones.
+- **Rails integration**: ships a `Railtie` with Rake tasks (`rbak:run`, `rbak:list`, `rbak:auth`) and an `ActiveJob` (`Rbak::BackupJob`) ready for scheduling with Solid Queue or other adapters.
+- **Extensible storage architecture**: register custom storage providers via `Rbak::Storage.register`.
+
+## Requirements
 
 - **Ruby**: `>= 3.1.0`
-- **Rails**: `railties >= 7.0`, `activejob >= 7.0`
-- **Herramientas del sistema**:
+- **Rails**: `railties >= 6.0`, `activejob >= 6.0`
+- **System tools**:
   - `tar`
-  - `pg_dump` (requerido si `include_database = true`)
-  - `openssl` (requerido si se configura `encryption_password`)
+  - `pg_dump` (required when `include_database = true`)
+  - `openssl` (required when `encryption_password` is set)
 
-## Instalación
+## Installation
 
-Agrega la gema a tu `Gemfile`:
+Add the gem to your `Gemfile`:
 
 ```ruby
 gem "rbak"
 ```
 
-Y ejecuta:
+And run:
 
 ```bash
 bundle install
 ```
 
-O instálala directamente desde RubyGems:
+Or install it directly from RubyGems:
 
 ```bash
 gem install rbak
 ```
 
-## Configuración
+## Configuration
 
-Crea un initializer en `config/initializers/rbak.rb`:
+Create an initializer at `config/initializers/rbak.rb`:
 
-### Ejemplo con OAuth2 (recomendado para cuentas personales de Google Drive)
+### Example with OAuth2 (recommended for personal Google Drive accounts)
 
 ```ruby
 Rbak.configure do |config|
-    config.app_name = "mi_app"
+    config.app_name = "my_app"
     config.include_database = true
     config.include_storage = true
     config.extra_paths = ["config/master.key", ".env.production"]
@@ -64,16 +66,16 @@ Rbak.configure do |config|
     config.drive_folder_id = ENV["RBAK_DRIVE_FOLDER_ID"]
 
     config.keep_last = 10
-    # Opcional: cifra el paquete final con AES-256-CBC
+    # Optional: encrypt the final archive with AES-256-CBC
     # config.encryption_password = ENV["RBAK_ENCRYPTION_PASSWORD"]
 end
 ```
 
-### Ejemplo con Service Account
+### Example with Service Account
 
 ```ruby
 Rbak.configure do |config|
-    config.app_name = "mi_app"
+    config.app_name = "my_app"
     config.auth_type = :service_account
     config.service_account_json_path = Rails.root.join("config/google_service_account.json").to_s
     config.drive_folder_id = ENV["RBAK_DRIVE_FOLDER_ID"]
@@ -81,80 +83,80 @@ Rbak.configure do |config|
 end
 ```
 
-> **Nota**: Si utilizas una Service Account, asegúrate de compartir la carpeta destino en Google Drive (o la Unidad Compartida) con el correo electrónico de la Service Account con permisos de **Editor**.
+> **Note**: When using a Service Account, make sure to share the destination Google Drive folder (or Shared Drive) with the Service Account email with **Editor** permissions.
 
-### Opciones de configuración
+### Configuration options
 
-| Opción | Valor por defecto | Descripción |
+| Option | Default | Description |
 | --- | --- | --- |
-| `app_name` | Nombre de `Rails.application` (o `"rails_app"`) | Prefijo utilizado para nombrar y rotar los archivos de respaldo. |
-| `include_database` | `true` | Si es `true`, ejecuta `pg_dump` de la base de datos configurada en ActiveRecord. |
-| `include_storage` | `true` | Si es `true`, empaqueta el directorio de Active Storage. |
-| `storage_path` | `Rails.root.join("storage")` | Ruta del directorio de archivos de Active Storage. |
-| `extra_paths` | `["config/master.key"]` | Lista de rutas (relativas a `Rails.root` o absolutas) a incluir en `extra_files.tar.gz`. |
-| `temp_dir` | `Rails.root.join("tmp", "rbak")` | Directorio temporal donde se arman los paquetes (se limpia automáticamente al finalizar). |
-| `encryption_password` | `nil` | Contraseña para cifrar el `.tar.gz` resultante con AES-256-CBC (`PBKDF2`). |
-| `storage_provider` | `:google_drive` | Proveedor de almacenamiento registrado o clase que herede de `Rbak::Storage::Base`. |
-| `storage_options` | `{}` | Hash opcional de opciones específicas del proveedor (tiene prioridad sobre los atributos directos). |
-| `auth_type` | `:oauth2` | Método de autenticación para Google Drive (`:oauth2` o `:service_account`). |
-| `client_id` | `nil` | Client ID de Google OAuth2. |
-| `client_secret` | `nil` | Client Secret de Google OAuth2. |
-| `refresh_token` | `nil` | Refresh Token de Google OAuth2. |
-| `service_account_json_path` | `nil` | Ruta al archivo JSON de credenciales de Service Account. |
-| `drive_folder_id` | `nil` | ID de la carpeta en Google Drive donde se subirán los respaldos (obligatorio). |
-| `keep_last` | `10` | Cantidad de respaldos recientes a conservar por aplicación y entorno. Valores `<= 0` desactivan la rotación. |
-| `logger` | `Rails.logger` (o `$stdout`) | Logger utilizado para registrar el progreso y errores. |
+| `app_name` | `Rails.application` name (or `"rails_app"`) | Prefix used for naming and rotating backup files. |
+| `include_database` | `true` | When `true`, runs `pg_dump` against the configured ActiveRecord database. |
+| `include_storage` | `true` | When `true`, archives the Active Storage directory. |
+| `storage_path` | `Rails.root.join("storage")` | Path to the Active Storage files directory. |
+| `extra_paths` | `["config/master.key"]` | List of paths (relative to `Rails.root` or absolute) to include in `extra_files.tar.gz`. |
+| `temp_dir` | `Rails.root.join("tmp", "rbak")` | Temporary working directory for assembling archives (automatically cleaned up afterwards). |
+| `encryption_password` | `nil` | Password used to encrypt the resulting `.tar.gz` with AES-256-CBC (`PBKDF2`). |
+| `storage_provider` | `:google_drive` | Registered storage provider symbol or a class inheriting from `Rbak::Storage::Base`. |
+| `storage_options` | `{}` | Optional hash of provider-specific options (takes precedence over top-level config attributes). |
+| `auth_type` | `:oauth2` | Authentication method for Google Drive (`:oauth2` or `:service_account`). |
+| `client_id` | `nil` | Google OAuth2 Client ID. |
+| `client_secret` | `nil` | Google OAuth2 Client Secret. |
+| `refresh_token` | `nil` | Google OAuth2 Refresh Token. |
+| `service_account_json_path` | `nil` | Path to the Service Account JSON credentials file. |
+| `drive_folder_id` | `nil` | Target Google Drive folder ID where backups are uploaded (required). |
+| `keep_last` | `10` | Number of recent backups to retain per app and environment. Values `<= 0` disable rotation. |
+| `logger` | `Rails.logger` (or `$stdout`) | Logger used for progress and error output. |
 
-## Autenticación OAuth2 (una sola vez)
+## OAuth2 Authentication (one-time setup)
 
-Si utilizas `:oauth2`, puedes obtener tu `refresh_token` mediante el asistente interactivo incluido:
+When using `:oauth2`, you can obtain your `refresh_token` with the built-in interactive wizard:
 
 ```bash
 bundle exec rails rbak:auth
 ```
 
-El asistente te pedirá el `Client ID` y `Client Secret`, generará la URL de autorización de Google y, tras pegar el parámetro `code` de la redirección (`http://localhost/?code=...`), imprimirá el `refresh_token` para guardarlo en tus variables de entorno o credenciales.
+The wizard prompts for your `Client ID` and `Client Secret`, prints a Google authorization URL, and exchanges the `code` parameter from the redirect URL (`http://localhost/?code=...`) for a `refresh_token` that you can store in your environment variables or Rails credentials.
 
-## Uso
+## Usage
 
-### Tareas Rake
+### Rake Tasks
 
-- **Ejecutar un respaldo manual**:
+- **Run a manual backup**:
   ```bash
   bundle exec rails rbak:run
   ```
-- **Listar respaldos almacenados en el proveedor**:
+- **List backups stored in the configured provider**:
   ```bash
   bundle exec rails rbak:list
   ```
-- **Obtener `refresh_token` OAuth2**:
+- **Obtain an OAuth2 `refresh_token`**:
   ```bash
   bundle exec rails rbak:auth
   ```
 
-### Desde Ruby / Consola Rails
+### From Ruby / Rails Console
 
 ```ruby
 result = Rbak.run
 
 if result.success?
-    puts "Archivo: #{result.file_name}"
+    puts "File: #{result.file_name}"
     puts "Drive ID: #{result.drive_file_id}"
-    puts "Tamaño: #{result.size_bytes} bytes"
-    puts "Duración: #{result.duration_seconds}s"
-    puts "Cifrado: #{result.encrypted}"
+    puts "Size: #{result.size_bytes} bytes"
+    puts "Duration: #{result.duration_seconds}s"
+    puts "Encrypted: #{result.encrypted}"
 else
-    warn "Error en respaldo: #{result.error_message}"
+    warn "Backup error: #{result.error_message}"
 end
 ```
 
-`Rbak.run` captura excepciones internas y devuelve siempre un `Rbak::Result` (`Struct` con `success?`, `file_name`, `drive_file_id`, `size_bytes`, `duration_seconds`, `encrypted`, `error_message`).
+`Rbak.run` rescues internal exceptions and always returns an `Rbak::Result` (`Struct` with `success?`, `file_name`, `drive_file_id`, `size_bytes`, `duration_seconds`, `encrypted`, `error_message`).
 
-### Respaldos programados (ActiveJob / Solid Queue)
+### Scheduled Backups (ActiveJob / Solid Queue)
 
-La gema incluye `Rbak::BackupJob` (hereda de `ActiveJob::Base` en la cola `default`), que lanza `Rbak::Error` si el respaldo falla para permitir reintentos del adaptador de colas.
+The gem includes `Rbak::BackupJob` (inheriting from `ActiveJob::Base` on the `default` queue), which raises `Rbak::Error` on failure so queue adapters can retry the job.
 
-Ejemplo con **Solid Queue** en `config/recurring.yml`:
+Example with **Solid Queue** in `config/recurring.yml`:
 
 ```yaml
 production:
@@ -164,23 +166,23 @@ production:
     schedule: every week at 3am
 ```
 
-## Estructura del paquete de respaldo
+## Backup Archive Structure
 
-Cada ejecución genera un archivo con el formato `<app_name>_<environment>_<YYYY-MM-DD_HHMMSS>.tar.gz` (o `.tar.gz.enc` si está cifrado), cuyo contenido es:
+Each run produces an archive named `<app_name>_<environment>_<YYYY-MM-DD_HHMMSS>.tar.gz` (or `.tar.gz.enc` when encrypted) with the following contents:
 
 ```text
 <app_name>_<environment>_<YYYY-MM-DD_HHMMSS>/
-├── database.dump          # Dump de PostgreSQL en formato custom (si include_database = true)
-├── storage.tar.gz         # Directorio de Active Storage (si include_storage = true y no está vacío)
-├── extra_files.tar.gz     # Archivos indicados en extra_paths (si existen)
-└── manifest.json          # Metadatos y checksums SHA-256 de cada artefacto
+├── database.dump          # Custom-format PostgreSQL dump (when include_database = true)
+├── storage.tar.gz         # Active Storage archive (when include_storage = true and non-empty)
+├── extra_files.tar.gz     # Files listed in extra_paths (when present)
+└── manifest.json          # Metadata and SHA-256 checksums for each artifact
 ```
 
-Ejemplo de `manifest.json`:
+Example `manifest.json`:
 
 ```json
 {
-  "app_name": "mi_app",
+  "app_name": "my_app",
   "environment": "production",
   "created_at": "2026-12-12T03:00:00-05:00",
   "ruby_version": "3.3.0",
@@ -195,65 +197,65 @@ Ejemplo de `manifest.json`:
 }
 ```
 
-## Proveedores de almacenamiento personalizados
+## Custom Storage Providers
 
-Puedes implementar y registrar tu propio backend de almacenamiento heredando de `Rbak::Storage::Base`:
+You can implement and register your own storage backend by subclassing `Rbak::Storage::Base`:
 
 ```ruby
-class MiCustomUploader < Rbak::Storage::Base
+class MyCustomUploader < Rbak::Storage::Base
     def validate!
-        # Validar credenciales o configuración requerida
+        # Validate required credentials or configuration
     end
 
     def upload(file_path)
-        # Subir archivo y retornar Rbak::Storage::UploadedFile.new(id:, name:, size:, created_time:)
+        # Upload file and return Rbak::Storage::UploadedFile.new(id:, name:, size:, created_time:)
     end
 
     def list(prefix: nil, page_size: 100)
-        # Retornar arreglo de Rbak::Storage::UploadedFile ordenados del más reciente al más antiguo
+        # Return an array of Rbak::Storage::UploadedFile sorted newest first
     end
 
     def prune!(prefix:, keep_last:)
-        # Eliminar archivos antiguos conservando keep_last y retornar cantidad eliminada
+        # Delete old backups keeping keep_last and return the number deleted
     end
 end
 
-Rbak::Storage.register(:mi_proveedor, MiCustomUploader)
+Rbak::Storage.register(:my_provider, MyCustomUploader)
 ```
 
-Y configurarlo en `config/initializers/rbak.rb`:
+Then configure it in `config/initializers/rbak.rb`:
 
 ```ruby
 Rbak.configure do |config|
-    config.storage_provider = :mi_proveedor
-    config.storage_options = { bucket: "mis-respaldos" }
+    config.storage_provider = :my_provider
+    config.storage_options = { bucket: "my-backups" }
 end
 ```
 
-## Restauración
+## Restoration
 
-1. **Descifrar el paquete** (únicamente si se configuró `encryption_password`):
+1. **Decrypt the archive** (only if `encryption_password` was configured):
    ```bash
-   openssl enc -d -aes-256-cbc -pbkdf2 -in mi_app_production_2026-12-12_030000.tar.gz.enc -out backup.tar.gz
+   openssl enc -d -aes-256-cbc -pbkdf2 -in my_app_production_2026-12-12_030000.tar.gz.enc -out backup.tar.gz
    ```
-2. **Descomprimir el paquete principal**:
+2. **Extract the main archive**:
    ```bash
    tar -xzf backup.tar.gz
-   cd mi_app_production_2026-12-12_030000
+   cd my_app_production_2026-12-12_030000
    ```
-3. **Verificar integridad** (opcional, comparando con `manifest.json`):
+3. **Verify integrity** (optional, comparing against `manifest.json`):
    ```bash
    sha256sum database.dump storage.tar.gz extra_files.tar.gz
    ```
-4. **Restaurar base de datos PostgreSQL**:
+4. **Restore the PostgreSQL database**:
    ```bash
-   pg_restore --clean --if-exists --no-owner --no-acl -d NOMBRE_DB database.dump
+   pg_restore --clean --if-exists --no-owner --no-acl -d DB_NAME database.dump
    ```
-5. **Restaurar Active Storage**:
+5. **Restore Active Storage**:
    ```bash
-   tar -xzf storage.tar.gz -C /ruta/al/proyecto/
+   tar -xzf storage.tar.gz -C /path/to/project/
    ```
-6. **Restaurar archivos extra** (si aplica):
+6. **Restore extra files** (if applicable):
    ```bash
-   tar -xzf extra_files.tar.gz -C /ruta/al/proyecto/
+   tar -xzf extra_files.tar.gz -C /path/to/project/
    ```
