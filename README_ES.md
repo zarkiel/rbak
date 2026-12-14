@@ -6,7 +6,7 @@ Gema para Ruby on Rails diseñada para generar respaldos eventuales o programado
 
 ## Características
 
-- **Base de datos PostgreSQL**: genera dumps binarios con `pg_dump -Fc --no-owner --no-acl` leyendo automáticamente la configuración activa de `ActiveRecord`.
+- **Bases de datos PostgreSQL y MySQL**: detecta automáticamente el adaptador activo de `ActiveRecord` (`postgresql`/`postgis` con `pg_dump -Fc --no-owner --no-acl`, o `mysql2`/`trilogy` con `mysqldump --single-transaction`).
 - **Active Storage**: empaqueta el directorio `storage/` en `storage.tar.gz` (omitiéndolo limpiamente si no existe o está vacío).
 - **Archivos adicionales (`extra_paths`)**: respalda archivos y directorios sensibles o de configuración (por ejemplo, `config/master.key`, `.env.production`, certificados) en `extra_files.tar.gz`.
 - **Manifiesto de integridad (`manifest.json`)**: incluye metadatos del entorno (`app_name`, `environment`, `created_at`, `ruby_version`, `rails_version`) y el tamaño y hash `SHA-256` de cada artefacto generado.
@@ -22,7 +22,8 @@ Gema para Ruby on Rails diseñada para generar respaldos eventuales o programado
 - **Rails**: `railties >= 6.0`, `activejob >= 6.0`
 - **Herramientas del sistema**:
   - `tar`
-  - `pg_dump` (requerido si `include_database = true`)
+  - `pg_dump` (requerido si `include_database = true` con PostgreSQL)
+  - `mysqldump` (requerido si `include_database = true` con MySQL)
   - `openssl` (requerido si se configura `encryption_password`)
 
 ## Instalación
@@ -90,7 +91,8 @@ end
 | Opción | Valor por defecto | Descripción |
 | --- | --- | --- |
 | `app_name` | Nombre de `Rails.application` (o `"rails_app"`) | Prefijo utilizado para nombrar y rotar los archivos de respaldo. |
-| `include_database` | `true` | Si es `true`, ejecuta `pg_dump` de la base de datos configurada en ActiveRecord. |
+| `include_database` | `true` | Si es `true`, genera el dump de la base de datos configurada en ActiveRecord (`pg_dump` o `mysqldump`). |
+| `database_adapter` | `nil` (autodetección) | Sobrescritura opcional (`:postgresql` o `:mysql`). Se autodetecta desde ActiveRecord por defecto. |
 | `include_storage` | `true` | Si es `true`, empaqueta el directorio de Active Storage. |
 | `storage_path` | `Rails.root.join("storage")` | Ruta del directorio de archivos de Active Storage. |
 | `extra_paths` | `["config/master.key"]` | Lista de rutas (relativas a `Rails.root` o absolutas) a incluir en `extra_files.tar.gz`. |
@@ -172,7 +174,7 @@ Cada ejecución genera un archivo con el formato `<app_name>_<environment>_<YYYY
 
 ```text
 <app_name>_<environment>_<YYYY-MM-DD_HHMMSS>/
-├── database.dump          # Dump de PostgreSQL en formato custom (si include_database = true)
+├── database.dump          # Dump de PostgreSQL en formato custom (o database.sql para MySQL) si include_database = true
 ├── storage.tar.gz         # Directorio de Active Storage (si include_storage = true y no está vacío)
 ├── extra_files.tar.gz     # Archivos indicados en extra_paths (si existen)
 └── manifest.json          # Metadatos y checksums SHA-256 de cada artefacto
@@ -247,10 +249,15 @@ end
    ```bash
    sha256sum database.dump storage.tar.gz extra_files.tar.gz
    ```
-4. **Restaurar base de datos PostgreSQL**:
-   ```bash
-   pg_restore --clean --if-exists --no-owner --no-acl -d NOMBRE_DB database.dump
-   ```
+4. **Restaurar la base de datos**:
+   - **PostgreSQL**:
+     ```bash
+     pg_restore --clean --if-exists --no-owner --no-acl -d NOMBRE_DB database.dump
+     ```
+   - **MySQL**:
+     ```bash
+     mysql -u USUARIO_DB -p NOMBRE_DB < database.sql
+     ```
 5. **Restaurar Active Storage**:
    ```bash
    tar -xzf storage.tar.gz -C /ruta/al/proyecto/
