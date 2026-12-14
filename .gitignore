@@ -1,6 +1,0 @@
-*.json
-*.gem
-pkg/
-.bundle/
-tmp/
-AGENTS.md
