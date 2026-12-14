@@ -26,7 +26,7 @@ module Rbak
                 end
 
                 unless klass
-                    raise ConfigurationError, "Proveedor de almacenamiento no registrado: #{provider.inspect}"
+                    raise ConfigurationError, "Unregistered storage provider: #{provider.inspect}"
                 end
 
                 klass.new(config, logger: logger)

@@ -12,7 +12,7 @@ module Rbak
             def dump(output_path)
                 db_config = resolve_db_config
                 database = db_config[:database].to_s
-                raise DumpError, "No se encontró el nombre de la base de datos en ActiveRecord" if database.empty?
+                raise DumpError, "Database name not found in ActiveRecord configuration" if database.empty?
 
                 env = {}
                 env["PGPASSWORD"] = db_config[:password].to_s if db_config[:password] && !db_config[:password].to_s.empty?
@@ -23,11 +23,11 @@ module Rbak
                 cmd.push("-U", db_config[:username].to_s) if db_config[:username] && !db_config[:username].to_s.empty?
                 cmd << database
 
-                @logger.info("[Rbak] Generando dump PostgreSQL de '#{database}'...")
+                @logger.info("[Rbak] Generating PostgreSQL dump for '#{database}'...")
                 _stdout, stderr, status = Open3.capture3(env, *cmd)
 
                 unless status.success?
-                    raise DumpError, "Error en pg_dump (exit #{status.exitstatus}): #{stderr.strip}"
+                    raise DumpError, "pg_dump failed (exit #{status.exitstatus}): #{stderr.strip}"
                 end
 
                 output_path
@@ -45,7 +45,7 @@ module Rbak
                         {}
                     end
                 else
-                    raise DumpError, "ActiveRecord no está disponible"
+                    raise DumpError, "ActiveRecord is not available"
                 end
             end
         end

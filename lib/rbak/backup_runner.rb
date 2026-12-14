@@ -50,7 +50,7 @@ module Rbak
                 end
             end
 
-            raise DumpError, "No se generó ningún artefacto de respaldo" if artifacts.empty?
+            raise DumpError, "No backup artifacts were generated" if artifacts.empty?
 
             manifest = {
                 app_name: @config.resolved_app_name,
@@ -65,7 +65,7 @@ module Rbak
             archive_path = work_dir.join("#{base_name}.tar.gz")
             _stdout, stderr, status = Open3.capture3("tar", "-czf", archive_path.to_s, "-C", work_dir.to_s, base_name)
             unless status.success?
-                raise DumpError, "Error creando paquete final (exit #{status.exitstatus}): #{stderr.strip}"
+                raise DumpError, "Failed to create final archive (exit #{status.exitstatus}): #{stderr.strip}"
             end
 
             encrypted = false
@@ -82,7 +82,7 @@ module Rbak
             uploader.prune!(prefix: "#{@config.resolved_app_name}_#{env_name}_", keep_last: @config.keep_last)
 
             duration = (Time.now - started_at).round(2)
-            @logger.info("[Rbak] Backup completado en #{duration}s: #{uploaded.name} (ID: #{uploaded.id})")
+            @logger.info("[Rbak] Backup completed in #{duration}s: #{uploaded.name} (ID: #{uploaded.id})")
 
             Result.new(
                 success: true,
@@ -93,7 +93,7 @@ module Rbak
                 encrypted: encrypted
             )
         rescue => e
-            @logger.error("[Rbak] Error en backup: #{e.class} - #{e.message}")
+            @logger.error("[Rbak] Backup failed: #{e.class} - #{e.message}")
             Result.new(
                 success: false,
                 error_message: e.message
@@ -113,7 +113,7 @@ module Rbak
         end
 
         def encrypt_file(input_path, output_path, password)
-            @logger.info("[Rbak] Cifrando paquete de backup con AES-256-CBC...")
+            @logger.info("[Rbak] Encrypting backup archive with AES-256-CBC...")
             env = { "RBAK_ENC_PASS" => password }
             _stdout, stderr, status = Open3.capture3(
                 env,
@@ -123,7 +123,7 @@ module Rbak
                 "-pass", "env:RBAK_ENC_PASS"
             )
             unless status.success?
-                raise DumpError, "Error cifrando backup (exit #{status.exitstatus}): #{stderr.strip}"
+                raise DumpError, "Failed to encrypt backup (exit #{status.exitstatus}): #{stderr.strip}"
             end
         end
     end

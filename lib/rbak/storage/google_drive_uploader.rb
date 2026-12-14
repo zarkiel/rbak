@@ -13,7 +13,7 @@ module Rbak
             FULL_DRIVE_SCOPE = Google::Apis::DriveV3::AUTH_DRIVE
 
             def validate!
-                raise ConfigurationError, "drive_folder_id es obligatorio" if drive_folder_id.to_s.strip.empty?
+                raise ConfigurationError, "drive_folder_id is required" if drive_folder_id.to_s.strip.empty?
 
                 case auth_type.to_sym
                 when :oauth2
@@ -22,27 +22,27 @@ module Rbak
                     missing << "client_secret" if client_secret.to_s.strip.empty?
                     missing << "refresh_token" if refresh_token.to_s.strip.empty?
                     unless missing.empty?
-                        raise ConfigurationError, "Faltan credenciales OAuth2: #{missing.join(', ')}"
+                        raise ConfigurationError, "Missing OAuth2 credentials: #{missing.join(', ')}"
                     end
                 when :service_account
                     if service_account_json_path.to_s.strip.empty? || !File.exist?(service_account_json_path.to_s)
-                        raise ConfigurationError, "service_account_json_path no existe o no fue configurado"
+                        raise ConfigurationError, "service_account_json_path does not exist or is not configured"
                     end
                 else
-                    raise ConfigurationError, "auth_type inválido: #{auth_type} (use :oauth2 o :service_account)"
+                    raise ConfigurationError, "Invalid auth_type: #{auth_type} (use :oauth2 or :service_account)"
                 end
             end
 
             def upload(file_path)
                 path = Pathname.new(file_path)
-                raise UploadError, "Archivo no encontrado: #{path}" unless path.exist?
+                raise UploadError, "File not found: #{path}" unless path.exist?
 
                 metadata = Google::Apis::DriveV3::File.new(
                     name: path.basename.to_s,
                     parents: [drive_folder_id]
                 )
 
-                @logger.info("[Rbak] Subiendo '#{path.basename}' (#{(File.size(path) / 1024.0 / 1024.0).round(2)} MB) a Google Drive...")
+                @logger.info("[Rbak] Uploading '#{path.basename}' (#{(File.size(path) / 1024.0 / 1024.0).round(2)} MB) to Google Drive...")
 
                 file = drive_service.create_file(
                     metadata,
@@ -59,7 +59,7 @@ module Rbak
                     created_time: file.created_time
                 )
             rescue Google::Apis::Error => e
-                raise UploadError, "Error de Google Drive al subir archivo: #{e.message}"
+                raise UploadError, "Google Drive upload error: #{e.message}"
             end
 
             def list(prefix: nil, page_size: 100)
@@ -87,7 +87,7 @@ module Rbak
                     )
                 end
             rescue Google::Apis::Error => e
-                raise UploadError, "Error de Google Drive al listar backups: #{e.message}"
+                raise UploadError, "Google Drive list error: #{e.message}"
             end
 
             def prune!(prefix:, keep_last:)
@@ -102,10 +102,10 @@ module Rbak
 
                 to_delete.each do |file|
                     drive_service.delete_file(file.id, supports_all_drives: true)
-                    @logger.info("[Rbak] Backup antiguo eliminado de Drive: #{file.name} (#{file.id})")
+                    @logger.info("[Rbak] Deleted old backup from Drive: #{file.name} (#{file.id})")
                     deleted += 1
                 rescue Google::Apis::Error => e
-                    @logger.warn("[Rbak] No se pudo eliminar '#{file.name}': #{e.message}")
+                    @logger.warn("[Rbak] Could not delete '#{file.name}': #{e.message}")
                 end
 
                 deleted
@@ -135,7 +135,7 @@ module Rbak
                 )
                 data = JSON.parse(res.body)
                 unless res.is_a?(Net::HTTPSuccess) && data["refresh_token"]
-                    raise UploadError, "No se pudo obtener refresh_token: #{res.body}"
+                    raise UploadError, "Failed to obtain refresh_token: #{res.body}"
                 end
 
                 data

@@ -11,19 +11,19 @@ module Rbak
             end
 
             def validate!
-                raise NotImplementedError, "#{self.class} debe implementar #validate!"
+                raise NotImplementedError, "#{self.class} must implement #validate!"
             end
 
             def upload(_file_path)
-                raise NotImplementedError, "#{self.class} debe implementar #upload(file_path)"
+                raise NotImplementedError, "#{self.class} must implement #upload(file_path)"
             end
 
             def list(prefix: nil, page_size: 100)
-                raise NotImplementedError, "#{self.class} debe implementar #list"
+                raise NotImplementedError, "#{self.class} must implement #list"
             end
 
             def prune!(prefix:, keep_last:)
-                raise NotImplementedError, "#{self.class} debe implementar #prune!"
+                raise NotImplementedError, "#{self.class} must implement #prune!"
             end
         end
     end

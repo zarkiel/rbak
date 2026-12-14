@@ -13,21 +13,21 @@ module Rbak
             def dump_storage(storage_path, output_path)
                 path = Pathname.new(storage_path)
                 unless path.exist? && path.directory?
-                    @logger.warn("[Rbak] Directorio de storage no encontrado (#{path}), omitiendo.")
+                    @logger.warn("[Rbak] Storage directory not found (#{path}), skipping.")
                     return nil
                 end
 
                 entries = Dir.children(path.to_s).reject { |e| e == "." || e == ".." }
                 if entries.empty?
-                    @logger.info("[Rbak] Directorio de storage vacío (#{path}), omitiendo.")
+                    @logger.info("[Rbak] Storage directory is empty (#{path}), skipping.")
                     return nil
                 end
 
-                @logger.info("[Rbak] Empaquetando Active Storage desde '#{path}'...")
+                @logger.info("[Rbak] Archiving Active Storage from '#{path}'...")
                 _stdout, stderr, status = Open3.capture3("tar", "-czf", output_path.to_s, "-C", path.dirname.to_s, path.basename.to_s)
 
                 unless status.success?
-                    raise DumpError, "Error empaquetando storage (exit #{status.exitstatus}): #{stderr.strip}"
+                    raise DumpError, "Failed to archive storage (exit #{status.exitstatus}): #{stderr.strip}"
                 end
 
                 output_path
@@ -40,11 +40,11 @@ module Rbak
                 end
 
                 if existing.empty?
-                    @logger.info("[Rbak] No hay extra_paths existentes para respaldar.")
+                    @logger.info("[Rbak] No existing extra_paths found to back up.")
                     return nil
                 end
 
-                @logger.info("[Rbak] Empaquetando archivos extra: #{existing.join(', ')}...")
+                @logger.info("[Rbak] Archiving extra files: #{existing.join(', ')}...")
                 staging_dir = Pathname.new(output_path).dirname.join("extra_staging")
                 FileUtils.mkdir_p(staging_dir)
 
@@ -60,7 +60,7 @@ module Rbak
                 FileUtils.rm_rf(staging_dir)
 
                 unless status.success?
-                    raise DumpError, "Error empaquetando extra_paths (exit #{status.exitstatus}): #{stderr.strip}"
+                    raise DumpError, "Failed to archive extra_paths (exit #{status.exitstatus}): #{stderr.strip}"
                 end
 
                 output_path
