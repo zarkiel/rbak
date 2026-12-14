@@ -18,7 +18,7 @@ A Ruby on Rails gem designed for simple, reliable on-demand or scheduled backups
 
 ## Requirements
 
-- **Ruby**: `>= 3.1.0`
+- **Ruby**: `>= 3.0.0`
 - **Rails**: `railties >= 6.0`, `activejob >= 6.0`
 - **System tools**:
   - `tar`

@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
     spec.summary       = "On-demand and scheduled backups of PostgreSQL/MySQL, Active Storage, and secrets to Google Drive"
     spec.description   = "Rails gem for on-demand or scheduled backups (PostgreSQL, MySQL, storage/, keys/env files) with Google Drive upload, optional AES-256 encryption, and automatic rotation."
     spec.homepage      = "https://github.com/zarkiel/rbak"
-    spec.required_ruby_version = ">= 3.1.0"
+    spec.required_ruby_version = ">= 3.0.0"
 
     spec.files         = Dir.glob("lib/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) } + %w[README.md README_ES.md]
     spec.require_paths = ["lib"]

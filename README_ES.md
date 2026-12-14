@@ -18,7 +18,7 @@ Gema para Ruby on Rails diseñada para generar respaldos eventuales o programado
 
 ## Requisitos
 
-- **Ruby**: `>= 3.1.0`
+- **Ruby**: `>= 3.0.0`
 - **Rails**: `railties >= 6.0`, `activejob >= 6.0`
 - **Herramientas del sistema**:
   - `tar`
